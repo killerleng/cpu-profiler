@@ -1,0 +1,8 @@
+/var/log/cpu-profiler/*.data
+/var/log/cpu-profiler/*.svg {
+    hourly
+    rotate 72
+    missingok
+    notifempty
+    nocompress
+}
