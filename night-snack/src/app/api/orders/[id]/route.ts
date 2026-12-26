@@ -10,6 +10,6 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const order = await getCustomerOrder(token, id);
   if (!order) return fail("订单不存在", 404);
   const response = json({ order });
-  if (setCookie) response.headers.append("set-cookie", customerCookie(token));
+  if (setCookie) response.headers.append("set-cookie", customerCookie(token, request));
   return response;
 }

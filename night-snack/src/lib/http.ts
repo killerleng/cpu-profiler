@@ -26,8 +26,32 @@ export function readCustomerToken(request: Request): string | null {
   return match?.[1] ?? null;
 }
 
-export function customerCookie(token: string): string {
-  return `${COOKIE}=${token}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax`;
+function requestIsHttps(request: Request): boolean {
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  if (forwarded) return forwarded === "https";
+  try {
+    return new URL(request.url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function customerCookie(token: string, request?: Request): string {
+  const secure = request ? requestIsHttps(request) : false;
+  return `${COOKIE}=${token}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
+}
+
+export function guardWrite(request: Request): Response | null {
+  const length = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(length) && length > 8000) return fail("内容太长", 413);
+
+  const site = request.headers.get("sec-fetch-site");
+  if (site === "same-origin" || site === "same-site" || site === "none") return null;
+  if (site) return fail("请求来源不对", 403);
+
+  const origin = request.headers.get("origin");
+  if (!origin || origin === "null") return fail("请求来源不对", 403);
+  return null;
 }
 
 export function ensureCustomerToken(request: Request): { token: string; setCookie: boolean } {

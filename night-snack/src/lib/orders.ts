@@ -163,6 +163,16 @@ export async function createOrder(input: {
   );
   if (Number(recent[0]?.count ?? 0) >= 8) throw new Error("今晚点得有点勤，稍后再点");
 
+  const waiting = await sql<{ count: string }>(
+    "select count(*)::text as count from orders where status = 'placed'",
+  );
+  if (Number(waiting[0]?.count ?? 0) >= 5) throw new Error("现在待接的单有点多，稍后再点");
+
+  const burst = await sql<{ count: string }>(
+    "select count(*)::text as count from orders where created_at > now() - interval '10 minutes'",
+  );
+  if (Number(burst[0]?.count ?? 0) >= 8) throw new Error("下单太频繁，稍后再试");
+
   const id = newId();
   const rows = await sql<OrderRow>(
     `insert into orders (id, customer_token, customer_name, status, items, remark, rider_name)
